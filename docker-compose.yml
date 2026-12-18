@@ -1,12 +1,78 @@
 name: dkm-financials
+
+# Default:            docker compose up -d                    -> Postgres + Redis only (for pnpm dev)
+# Whole stack:        docker compose --profile app up --build -> + migrate, api, web, admin in containers
+# Values like ${POSTGRES_USER} come from .env in this folder.
+
 services:
   postgres:
     image: postgres:16
-    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports: ["5432:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   redis:
     image: redis:7
     ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-off: applies database migrations, then exits. The API waits for it to succeed.
+  migrate:
+    profiles: [app]
+    image: dkm-financials/api:local
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    command: ["node", "dist/migrate.js"]
+    environment: &db-env
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    profiles: [app]
+    image: dkm-financials/api:local
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    environment:
+      <<: *db-env
+      REDIS_URL: redis://redis:6379
+    ports: ["4000:4000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    profiles: [app]
+    image: dkm-financials/web:local
+    build: { context: ., dockerfile: docker/next.Dockerfile, args: { APP: web } }
+    environment:
+      API_URL: http://api:4000
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  admin:
+    profiles: [app]
+    image: dkm-financials/admin:local
+    build: { context: ., dockerfile: docker/next.Dockerfile, args: { APP: admin } }
+    environment:
+      API_URL: http://api:4000
+    ports: ["3001:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
 volumes:
   pgdata:
