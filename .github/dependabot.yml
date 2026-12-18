@@ -1,0 +1,15 @@
+# Weekly PRs that bump pinned action SHAs, npm packages and Docker base images
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /docker
+    schedule: { interval: weekly }

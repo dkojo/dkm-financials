@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@dkm/ui";
@@ -70,9 +71,9 @@ async function OverviewBody() {
           <h1 className="mt-2 text-4xl font-semibold tracking-tight text-ink">Admin overview</h1>
           <p className="mt-2 text-slate-600">Review policy activity and prioritize open service requests.</p>
         </div>
-        <a href="/requests" className="inline-flex items-center gap-2 rounded-lg bg-brand-800 px-4 py-3 text-[15px] font-semibold text-white hover:bg-brand-900">
+        <Link href="/requests" className="inline-flex items-center gap-2 rounded-lg bg-brand-800 px-4 py-3 text-[15px] font-semibold text-white hover:bg-brand-900">
           View service queue <Icon name="arrowRight" width={16} height={16} />
-        </a>
+        </Link>
       </div>
 
       <div className="mt-6 grid gap-5 md:grid-cols-3">
@@ -84,9 +85,9 @@ async function OverviewBody() {
       <section className="mt-5 overflow-hidden rounded-2xl border border-brand-100 bg-white">
         <div className="flex items-center justify-between px-5 py-4">
           <h2 className="text-2xl font-semibold text-ink">Service queue</h2>
-          <a href="/requests" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
+          <Link href="/requests" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
             All requests <Icon name="arrowRight" width={16} height={16} />
-          </a>
+          </Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -140,9 +141,9 @@ async function OverviewBody() {
           ) : (
             <p className="mt-3 text-sm text-slate-600">No activity yet.</p>
           )}
-          <a href="/audit" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
+          <Link href="/audit" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
             View audit log <Icon name="arrowRight" width={16} height={16} />
-          </a>
+          </Link>
         </section>
       </div>
     </>
@@ -181,7 +182,7 @@ export default function AdminHome() {
           <p className="px-2 text-xs font-semibold tracking-[0.15em] text-slate-400 uppercase">Administration</p>
           <nav aria-label="Administration" className="mt-3 space-y-1">
             {nav.map((n, i) => (
-              <a
+              <Link
                 key={n.label}
                 href={n.href}
                 aria-current={i === 0 ? "page" : undefined}
@@ -190,7 +191,7 @@ export default function AdminHome() {
                 }`}
               >
                 <Icon name={n.icon} width={18} height={18} /> {n.label}
-              </a>
+              </Link>
             ))}
           </nav>
         </aside>
