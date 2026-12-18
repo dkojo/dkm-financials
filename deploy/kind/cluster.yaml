@@ -1,0 +1,11 @@
+# Local Kubernetes cluster: kind create cluster --config deploy/kind/cluster.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: dkm
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # localhost:8080 on your machine -> Traefik's NodePort inside the cluster
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP

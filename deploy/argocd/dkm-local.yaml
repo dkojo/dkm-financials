@@ -1,0 +1,21 @@
+# Argo CD watches deploy/k8s/overlays/local on main and keeps the cluster matching it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dkm-local
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:dkojo/dkm-financials.git
+    targetRevision: main
+    path: deploy/k8s/overlays/local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dkm
+  syncPolicy:
+    automated:
+      prune: true     # delete what was removed from Git
+      selfHeal: true  # undo manual kubectl changes
+    syncOptions:
+      - CreateNamespace=true

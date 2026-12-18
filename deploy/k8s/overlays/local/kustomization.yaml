@@ -1,0 +1,21 @@
+# Local kind cluster: base apps + in-cluster Postgres and Redis.
+# Secrets dkm-db and dkm-seed are NOT in Git: create them with kubectl (see deploy/README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dkm
+resources:
+  - ../../base
+  - postgres.yaml
+  - redis.yaml
+  - network-policy.yaml
+configMapGenerator:
+  - name: dkm-config
+    literals:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - REDIS_URL=redis://redis:6379
+# Images are built locally and loaded into kind (scripts/kind-images.sh), so no registry is involved
+images:
+  - { name: dkm-financials/api, newTag: k8s-local }
+  - { name: dkm-financials/web, newTag: k8s-local }
+  - { name: dkm-financials/admin, newTag: k8s-local }

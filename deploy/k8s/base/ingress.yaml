@@ -1,0 +1,17 @@
+# Only the two websites are reachable from outside. The API has no route: it's internal to the cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dkm
+  annotations:
+    argocd.argoproj.io/sync-wave: "3" # last: once the apps exist
+spec:
+  rules:
+    - host: dkm.localhost
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: web, port: { name: http } } } }
+    - host: admin.dkm.localhost
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: admin, port: { name: http } } } }
