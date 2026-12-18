@@ -10,6 +10,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # eslint 10: Next's lint plugins only support up to eslint 9 so far
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      # TypeScript 7 (the native rewrite) breaks the build; upgrade deliberately, not via weekly bumps
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: docker
     directory: /docker
     schedule: { interval: weekly }
