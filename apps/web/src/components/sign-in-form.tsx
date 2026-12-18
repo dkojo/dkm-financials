@@ -1,28 +1,22 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Icon } from "./icons";
+import { signIn, type SignInState } from "@/lib/auth-actions";
 
 const input =
   "mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none";
 
 export function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  // Not connected to the API yet: the next phase adds real sign-in.
-  // preventDefault also keeps the password out of the URL.
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setNotice("Sign-in isn't connected yet. For now, open the sample account below.");
-  }
+  const [state, action, pending] = useActionState<SignInState, FormData>(signIn, { error: null, email: "" });
 
   return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-5" noValidate>
+    <form action={action} className="mt-6 space-y-5">
       <div>
         <label htmlFor="email" className="text-sm font-semibold text-ink">Email address</label>
-        <input id="email" name="email" type="email" autoComplete="email" required placeholder="name@example.com" className={input} />
+        <input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} placeholder="name@example.com" className={input} />
       </div>
       <div>
         <label htmlFor="password" className="text-sm font-semibold text-ink">Password</label>
@@ -54,14 +48,16 @@ export function SignInForm() {
         </label>
         <Link href="/contact" className="font-semibold text-brand-700 hover:text-brand-600">Forgot password?</Link>
       </div>
-      <button type="submit" className="w-full rounded-lg bg-brand-700 py-3 text-[15px] font-semibold text-white hover:bg-brand-800">
-        Sign in
-      </button>
-      {notice && (
-        <p role="status" className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-800">
-          {notice} <Link href="/portal" className="font-semibold underline">Open sample account</Link>
-        </p>
+      {state.error && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{state.error}</p>
       )}
+      <button
+        type="submit"
+        disabled={pending}
+        className="w-full rounded-lg bg-brand-700 py-3 text-[15px] font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
+      >
+        {pending ? "Signing in…" : "Sign in"}
+      </button>
     </form>
   );
 }

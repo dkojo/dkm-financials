@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "tsx watch --env-file=../../.env src/index.ts",
     "build": "tsc",
-    "start": "node --env-file=../../.env dist/index.js"
+    "start": "node --env-file=../../.env dist/index.js",
+    "db:migrate": "tsx --env-file=../../.env src/migrate.ts",
+    "db:seed": "tsx --env-file=../../.env src/seed.ts"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.12.10",
     "ioredis": "^6.2.0",
     "pg": "^8.23.1"

@@ -1,21 +1,8 @@
 import Fastify from "fastify";
-import pg from "pg";
-import { Redis } from "ioredis";
-
-const env = process.env;
-
-const db = new pg.Pool({
-  host: env.POSTGRES_HOST ?? "localhost",
-  port: Number(env.POSTGRES_PORT ?? 5432),
-  user: env.POSTGRES_USER,
-  password: env.POSTGRES_PASSWORD,
-  database: env.POSTGRES_DB,
-});
-
-const redis = new Redis(env.REDIS_URL ?? "redis://localhost:6379", {
-  lazyConnect: true,
-  maxRetriesPerRequest: 1,
-});
+import { db } from "./db.js";
+import { redis } from "./redis.js";
+import { authRoutes } from "./routes/auth.js";
+import { meRoutes } from "./routes/me.js";
 
 const app = Fastify({ logger: true });
 
@@ -40,6 +27,9 @@ app.get("/ready", async (_req, reply) => {
   return reply.code(ok ? 200 : 503).send({ status: ok ? "ready" : "not ready", checks });
 });
 
+await app.register(authRoutes);
+await app.register(meRoutes);
+
 const shutdown = async () => {
   await app.close();
   await db.end();
@@ -50,4 +40,4 @@ process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
 await redis.connect().catch((err) => app.log.warn({ err }, "redis not reachable at startup"));
-await app.listen({ host: "0.0.0.0", port: Number(env.PORT ?? 4000) });
+await app.listen({ host: "0.0.0.0", port: Number(process.env.PORT ?? 4000) });
