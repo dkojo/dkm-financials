@@ -1,10 +1,19 @@
 import type { FastifyInstance } from "fastify";
 import { db } from "../db.js";
 import { requireSession } from "./auth.js";
+import { authErrors, bearer, clientOverviewSchema } from "../schemas.js";
 
 export async function meRoutes(app: FastifyInstance) {
   // Everything the client portal's overview page needs, in one call.
-  app.get("/me/overview", { preHandler: requireSession("client") }, async (req, reply) => {
+  app.get("/me/overview", {
+    preHandler: requireSession("client"),
+    schema: {
+      tags: ["client"],
+      summary: "Everything the client portal's overview page shows",
+      security: bearer,
+      response: { 200: clientOverviewSchema, ...authErrors },
+    },
+  }, async (req, reply) => {
     const userId = req.session!.userId;
 
     const [user, policies, docs] = await Promise.all([

@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { hash, verify } from "@node-rs/argon2";
+import { audit } from "../audit.js";
 import { db } from "../db.js";
+import { errorSchema } from "../schemas.js";
 import { redis } from "../redis.js";
 import { createSession, deleteSession, getSession, REMEMBER_TTL, SESSION_TTL, type Role, type Session } from "../sessions.js";
 
@@ -37,6 +39,10 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post<{ Body: LoginBody }>("/auth/login", {
     schema: {
+      tags: ["auth"],
+      summary: "Sign in and get a session token",
+      description: `After ${MAX_FAILURES} failed attempts an email is locked for ${LOCKOUT_SECONDS / 60} minutes (429). ` +
+        "A wrong password, an unknown email and the wrong portal all return the same 401.",
       body: {
         type: "object",
         required: ["email", "password", "portal"],
@@ -45,8 +51,23 @@ export async function authRoutes(app: FastifyInstance) {
           email: { type: "string", minLength: 3, maxLength: 254 },
           password: { type: "string", minLength: 1, maxLength: 200 },
           portal: { type: "string", enum: ["client", "admin"] },
-          remember: { type: "boolean" },
+          remember: { type: "boolean", description: "Clients only: 30-day session instead of 8 hours" },
         },
+      },
+      response: {
+        200: {
+          type: "object",
+          properties: {
+            token: { type: "string", description: "Send as `Authorization: Bearer <token>`" },
+            expiresIn: { type: "integer", description: "Seconds until the session expires" },
+            user: {
+              type: "object",
+              properties: { firstName: { type: "string" }, role: { type: "string", enum: ["client", "admin"] } },
+            },
+          },
+        },
+        401: { description: "Invalid credentials", ...errorSchema },
+        429: { description: "Too many failed attempts", ...errorSchema },
       },
     },
   }, async (req, reply) => {
@@ -57,8 +78,8 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.code(429).send({ error: "too_many_attempts" });
     }
 
-    const { rows } = await db.query<{ id: string; password_hash: string; first_name: string; role: Role }>(
-      "select id, password_hash, first_name, role from users where email = $1",
+    const { rows } = await db.query<{ id: string; password_hash: string; first_name: string; last_name: string; role: Role }>(
+      "select id, password_hash, first_name, last_name, role from users where email = $1",
       [email],
     );
     const user = rows[0];
@@ -71,13 +92,24 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     await redis.del(failKey);
-    const ttl = req.body.remember ? REMEMBER_TTL : SESSION_TTL;
+    // "Remember me" is for clients only; staff sessions always expire after a working day.
+    const ttl = req.body.remember && user.role === "client" ? REMEMBER_TTL : SESSION_TTL;
     const token = await createSession({ userId: user.id, role: user.role }, ttl);
     req.log.info({ userId: user.id, role: user.role }, "signed in");
+    if (user.role === "admin") {
+      await audit({ actorId: user.id, actorLabel: `${user.first_name} ${user.last_name}`, action: "signed in to", target: "the admin workspace" });
+    }
     return { token, expiresIn: ttl, user: { firstName: user.first_name, role: user.role } };
   });
 
-  app.post("/auth/logout", async (req, reply) => {
+  app.post("/auth/logout", {
+    schema: {
+      tags: ["auth"],
+      summary: "End the session (always succeeds)",
+      security: [{ bearerAuth: [] }],
+      response: { 204: { description: "Signed out", type: "null" } },
+    },
+  }, async (req, reply) => {
     const token = bearer(req);
     if (token) await deleteSession(token);
     return reply.code(204).send();

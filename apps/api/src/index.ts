@@ -3,14 +3,38 @@ import { db } from "./db.js";
 import { redis } from "./redis.js";
 import { authRoutes } from "./routes/auth.js";
 import { meRoutes } from "./routes/me.js";
+import { adminRoutes } from "./routes/admin.js";
+import { registerSpec, registerUi } from "./docs.js";
 
 const app = Fastify({ logger: true });
 
+await registerSpec(app);
+
 // Liveness: the process is up.
-app.get("/health", async () => ({ status: "ok" }));
+app.get("/health", {
+  schema: {
+    tags: ["health"],
+    summary: "Liveness: is the process up?",
+    response: { 200: { type: "object", properties: { status: { type: "string", enum: ["ok"] } } } },
+  },
+}, async () => ({ status: "ok" }));
 
 // Readiness: Postgres and Redis both answer. Kubernetes will probe this later.
-app.get("/ready", async (_req, reply) => {
+const readySchema = {
+  type: "object",
+  properties: {
+    status: { type: "string", enum: ["ready", "not ready"] },
+    checks: { type: "object", properties: { postgres: { type: "boolean" }, redis: { type: "boolean" } } },
+  },
+} as const;
+
+app.get("/ready", {
+  schema: {
+    tags: ["health"],
+    summary: "Readiness: can it reach Postgres and Redis?",
+    response: { 200: readySchema, 503: readySchema },
+  },
+}, async (_req, reply) => {
   const checks = { postgres: false, redis: false };
   try {
     await db.query("select 1");
@@ -29,6 +53,8 @@ app.get("/ready", async (_req, reply) => {
 
 await app.register(authRoutes);
 await app.register(meRoutes);
+await app.register(adminRoutes);
+await registerUi(app);
 
 const shutdown = async () => {
   await app.close();
