@@ -30,6 +30,8 @@ COPY --from=prod-deps /repo/node_modules ./node_modules
 COPY --from=prod-deps /repo/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /repo/apps/api/dist ./apps/api/dist
 COPY apps/api/migrations ./apps/api/migrations
+# Public Amazon RDS CA bundle: lets the API verify the database's TLS certificate on AWS
+COPY apps/api/certs ./apps/api/certs
 COPY apps/api/package.json ./apps/api/
 WORKDIR /app/apps/api
 # Files stay owned by root; the app runs as the unprivileged "node" user and can't modify them

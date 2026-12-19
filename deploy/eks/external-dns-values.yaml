@@ -1,0 +1,14 @@
+# ExternalDNS: creates Route 53 records for the Ingress hosts.
+# Scoped to financials.dkmtechconsultancy.com only: the zone's www and mail records are never touched.
+provider:
+  name: aws
+env:
+  - { name: AWS_DEFAULT_REGION, value: us-east-1 }
+sources: [ingress]
+domainFilters: [financials.dkmtechconsultancy.com]
+policy: sync         # delete records when the Ingress goes away...
+registry: txt
+txtOwnerId: dkm-dev  # ...but only records this cluster created (marked by TXT records)
+serviceAccount:
+  create: true
+  name: external-dns

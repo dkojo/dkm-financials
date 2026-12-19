@@ -1,0 +1,24 @@
+# Argo CD (running inside the EKS cluster) watches deploy/k8s/overlays/eks on main.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dkm-eks
+  namespace: argocd
+  # Deleting the Application deletes its resources first (incl. the Ingress, so the ALB goes away)
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:dkojo/dkm-financials.git
+    targetRevision: main
+    path: deploy/k8s/overlays/eks
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dkm
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

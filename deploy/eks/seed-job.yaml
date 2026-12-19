@@ -1,0 +1,26 @@
+# Dev-only test users on EKS. Not part of the Argo CD app: run by hand once, after the first sync.
+# IMAGE is replaced at apply time with the API image Argo CD is running (see deploy/eks/README.md).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: api-seed
+  namespace: dkm
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: api-seed, dkm/db-access: "true" }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: seed
+          image: IMAGE
+          command: ["node", "dist/seed.js"]
+          envFrom:
+            - configMapRef: { name: dkm-config }
+            - secretRef: { name: dkm-db }
+            - secretRef: { name: dkm-seed }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }

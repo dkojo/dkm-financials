@@ -1,0 +1,8 @@
+# AWS Load Balancer Controller: turns Ingress objects into an ALB.
+# Its IAM role comes from EKS Pod Identity (Terraform: lb_controller_identity).
+# vpcId is passed with --set at install time (nodes block pod access to instance metadata).
+clusterName: dkm-dev
+region: us-east-1
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller

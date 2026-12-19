@@ -1,0 +1,67 @@
+# EKS dev: base apps + managed data (RDS Postgres, ElastiCache Redis), secrets from
+# AWS Secrets Manager via External Secrets, and a public ALB with TLS.
+# Values marked "from terraform output" change each time the environment is rebuilt.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dkm
+resources:
+  - ../../base
+  - external-secrets.yaml
+
+configMapGenerator:
+  - name: dkm-config
+    literals:
+      - POSTGRES_HOST=REPLACE_POSTGRES_HOST # from terraform output postgres_host
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=dkm
+      # RDS requires TLS; the API verifies the server against the CA bundle in its image
+      - POSTGRES_SSL_CA=/app/apps/api/certs/rds-global-bundle.pem
+      - REDIS_URL=REPLACE_REDIS_URL # from terraform output redis_url (rediss:// = TLS)
+
+# Promote = change newTag to the git SHA that CI pushed to ECR
+images:
+  - name: dkm-financials/api
+    newName: 870342665742.dkr.ecr.us-east-1.amazonaws.com/dkm-financials/api
+    newTag: REPLACE_IMAGE_TAG
+  - name: dkm-financials/web
+    newName: 870342665742.dkr.ecr.us-east-1.amazonaws.com/dkm-financials/web
+    newTag: REPLACE_IMAGE_TAG
+  - name: dkm-financials/admin
+    newName: 870342665742.dkr.ecr.us-east-1.amazonaws.com/dkm-financials/admin
+    newTag: REPLACE_IMAGE_TAG
+
+patches:
+  # The base Ingress has local hosts; on EKS it becomes an internet-facing ALB with HTTPS.
+  # The ACM certificate is found automatically from the host names; ExternalDNS adds the DNS records.
+  - target: { kind: Ingress, name: dkm }
+    patch: |-
+      - op: add
+        path: /spec/ingressClassName
+        value: alb
+      - op: replace
+        path: /spec/rules/0/host
+        value: financials.dkmtechconsultancy.com
+      - op: replace
+        path: /spec/rules/1/host
+        value: admin.financials.dkmtechconsultancy.com
+      - op: add
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1load-balancer-name
+        value: dkm-dev
+      - op: add
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1scheme
+        value: internet-facing
+      - op: add
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1target-type
+        value: ip
+      - op: add
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1listen-ports
+        value: '[{"HTTP": 80}, {"HTTPS": 443}]'
+      - op: add
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1ssl-redirect
+        value: "443"
+      - op: add
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1ssl-policy
+        value: ELBSecurityPolicy-TLS13-1-2-2021-06
+      - op: add
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1success-codes
+        value: 200-399

@@ -5,3 +5,10 @@ dist/
 .env.*
 !.env.example
 *.log
+
+# Terraform: providers, state (holds resource details) and local variable files stay off Git
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+tfplan

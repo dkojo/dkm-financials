@@ -1,0 +1,18 @@
+# kube-prometheus-stack on EKS (chart 96.x). Same as kind, but nothing is exposed:
+# Grafana and Prometheus are reached with kubectl port-forward (admin tools stay off the internet).
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+# EKS runs the control plane for us; these can't be scraped from inside the cluster.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
