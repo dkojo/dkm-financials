@@ -34,7 +34,7 @@ COPY apps/api/package.json ./apps/api/
 WORKDIR /app/apps/api
 # Files stay owned by root; the app runs as the unprivileged "node" user and can't modify them
 USER node
-EXPOSE 4000
+EXPOSE 4000 9464
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s \
   CMD wget -qO- http://127.0.0.1:4000/health || exit 1
 # Migrations run as a separate one-off: node dist/migrate.js

@@ -5,10 +5,12 @@ import { authRoutes } from "./routes/auth.js";
 import { meRoutes } from "./routes/me.js";
 import { adminRoutes } from "./routes/admin.js";
 import { registerSpec, registerUi } from "./docs.js";
+import { registerHttpMetrics, startMetricsServer } from "./metrics.js";
 
 const app = Fastify({ logger: true });
 
 await registerSpec(app);
+registerHttpMetrics(app);
 
 // Liveness: the process is up.
 app.get("/health", {
@@ -56,7 +58,10 @@ await app.register(meRoutes);
 await app.register(adminRoutes);
 await registerUi(app);
 
+const metricsServer = startMetricsServer(Number(process.env.METRICS_PORT ?? 9464));
+
 const shutdown = async () => {
+  metricsServer.close();
   await app.close();
   await db.end();
   redis.disconnect();

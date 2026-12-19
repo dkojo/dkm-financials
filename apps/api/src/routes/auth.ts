@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { hash, verify } from "@node-rs/argon2";
 import { audit } from "../audit.js";
 import { db } from "../db.js";
+import { loginAttempts } from "../metrics.js";
 import { errorSchema } from "../schemas.js";
 import { redis } from "../redis.js";
 import { createSession, deleteSession, getSession, REMEMBER_TTL, SESSION_TTL, type Role, type Session } from "../sessions.js";
@@ -75,6 +76,7 @@ export async function authRoutes(app: FastifyInstance) {
     const failKey = `login-fail:${email}`;
 
     if (Number(await redis.get(failKey)) >= MAX_FAILURES) {
+      loginAttempts.inc({ portal: req.body.portal, outcome: "locked" });
       return reply.code(429).send({ error: "too_many_attempts" });
     }
 
@@ -88,10 +90,12 @@ export async function authRoutes(app: FastifyInstance) {
     // A wrong password and a user signing in to the wrong portal get the same answer.
     if (!user || !ok || user.role !== req.body.portal) {
       await redis.multi().incr(failKey).expire(failKey, LOCKOUT_SECONDS).exec();
+      loginAttempts.inc({ portal: req.body.portal, outcome: "invalid" });
       return reply.code(401).send({ error: "invalid_credentials" });
     }
 
     await redis.del(failKey);
+    loginAttempts.inc({ portal: req.body.portal, outcome: "success" });
     // "Remember me" is for clients only; staff sessions always expire after a working day.
     const ttl = req.body.remember && user.role === "client" ? REMEMBER_TTL : SESSION_TTL;
     const token = await createSession({ userId: user.id, role: user.role }, ttl);

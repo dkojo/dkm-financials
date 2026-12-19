@@ -7,3 +7,15 @@ resources:
   - migrate-job.yaml
   - ingress.yaml
   - network-policy.yaml
+  - monitoring.yaml
+
+# Grafana's sidecar loads any ConfigMap labelled grafana_dashboard=1, so the
+# dashboard lives in Git and Argo CD deploys it like everything else.
+configMapGenerator:
+  - name: grafana-dashboard-dkm-api
+    files:
+      - dashboards/dkm-api.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"

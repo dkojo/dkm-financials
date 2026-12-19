@@ -1,4 +1,5 @@
-# Only web and admin pods may call the API.
+# Only web and admin pods may call the API, and only Prometheus (in the
+# monitoring namespace) may read its metrics port.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -12,3 +13,7 @@ spec:
         - podSelector:
             matchLabels: { dkm/api-access: "true" }
       ports: [{ port: 4000 }]
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+      ports: [{ port: 9464 }]

@@ -22,7 +22,9 @@ spec:
       containers:
         - name: api
           image: dkm-financials/api
-          ports: [{ name: http, containerPort: 4000 }]
+          ports:
+            - { name: http, containerPort: 4000 }
+            - { name: metrics, containerPort: 9464 }  # Prometheus only
           envFrom:
             - configMapRef: { name: dkm-config }
             - secretRef: { name: dkm-db }
@@ -53,4 +55,6 @@ metadata:
   labels: { app.kubernetes.io/name: api }
 spec:
   selector: { app.kubernetes.io/name: api }
-  ports: [{ name: http, port: 4000, targetPort: http }]
+  ports:
+    - { name: http, port: 4000, targetPort: http }
+    - { name: metrics, port: 9464, targetPort: metrics }
