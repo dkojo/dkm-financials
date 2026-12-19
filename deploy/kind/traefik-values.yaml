@@ -17,3 +17,12 @@ providers:
       enabled: false
     ingressEndpoint:
       ip: 127.0.0.1
+# Request rate, errors and latency per route, scraped by Prometheus
+# (needs the monitoring stack's CRDs installed first).
+metrics:
+  prometheus:
+    addRoutersLabels: true
+    service:
+      enabled: true
+    serviceMonitor:
+      enabled: true

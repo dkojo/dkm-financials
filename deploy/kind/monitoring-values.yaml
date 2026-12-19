@@ -1,0 +1,36 @@
+# kube-prometheus-stack on kind (chart 96.x): Prometheus, Grafana, Alertmanager,
+# node-exporter and kube-state-metrics. Local only: short retention, no disks.
+grafana:
+  # Admin password is generated into the Secret "monitoring-grafana".
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - grafana.dkm.localhost
+
+prometheus:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - prometheus.dkm.localhost
+    paths:
+      - /
+  prometheusSpec:
+    retention: 2d
+    # Pick up ServiceMonitors and rules from any namespace (e.g. Traefik's),
+    # not only ones labelled for this Helm release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+# On kind these control-plane parts listen on 127.0.0.1 only, so Prometheus
+# can't scrape them and their alerts would fire forever. EKS manages them anyway.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false

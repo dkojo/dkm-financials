@@ -30,8 +30,25 @@ On EKS these will come from AWS Secrets Manager through External Secrets.
 | http://dkm.localhost:8080 | public site and client portal |
 | http://admin.dkm.localhost:8080 | admin workspace |
 | https://localhost:8443 | Argo CD UI (after `kubectl -n argocd port-forward svc/argocd-server 8443:443`) |
+| http://grafana.dkm.localhost:8080 | Grafana (user `admin`, password in Secret `monitoring/monitoring-grafana`) |
+| http://prometheus.dkm.localhost:8080 | Prometheus |
 
 The API has no external route; only web and admin can reach it.
+
+## Monitoring (platform add-ons, installed with Helm)
+
+```bash
+helm install monitoring prometheus-community/kube-prometheus-stack --version 96.8.2 \
+  -n monitoring --create-namespace -f deploy/kind/monitoring-values.yaml
+helm install metrics-server metrics-server/metrics-server --version 3.14.0 \
+  -n kube-system -f deploy/kind/metrics-server-values.yaml
+# Traefik exports per-route request metrics once the ServiceMonitor CRD exists
+helm upgrade traefik traefik/traefik --version 43.3.1 -n traefik -f deploy/kind/traefik-values.yaml
+```
+
+Grafana ships with dashboards for nodes, namespaces, pods and workloads
+(Dashboards > Kubernetes / Compute Resources). The apps don't expose their
+own `/metrics` yet; Traefik's metrics cover request rate, errors and latency.
 
 ## Shipping a code change locally
 

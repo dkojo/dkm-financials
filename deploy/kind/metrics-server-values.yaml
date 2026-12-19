@@ -1,0 +1,4 @@
+# metrics-server on kind: powers `kubectl top` and the HorizontalPodAutoscaler.
+# kind's kubelets use self-signed certificates, so skip verifying them (local only).
+args:
+  - --kubelet-insecure-tls
