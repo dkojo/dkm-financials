@@ -1,0 +1,12 @@
+# Argo CD on kind (chart 10.x): reachable at http://argocd.dkm.localhost:8080
+# through Traefik, so no port-forward is needed.
+configs:
+  params:
+    # Traefik serves plain HTTP on kind, so Argo CD must not redirect to HTTPS
+    # (that would loop). Local only: on EKS, TLS ends at the ALB with an ACM certificate.
+    server.insecure: true
+server:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hostname: argocd.dkm.localhost

@@ -29,7 +29,7 @@ On EKS these will come from AWS Secrets Manager through External Secrets.
 |---|---|
 | http://dkm.localhost:8080 | public site and client portal |
 | http://admin.dkm.localhost:8080 | admin workspace |
-| https://localhost:8443 | Argo CD UI (after `kubectl -n argocd port-forward svc/argocd-server 8443:443`) |
+| http://argocd.dkm.localhost:8080 | Argo CD UI (installed with `-f deploy/kind/argocd-values.yaml`) |
 | http://grafana.dkm.localhost:8080 | Grafana (user `admin`, password in Secret `monitoring/monitoring-grafana`) |
 | http://prometheus.dkm.localhost:8080 | Prometheus |
 
