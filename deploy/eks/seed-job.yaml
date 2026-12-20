@@ -1,5 +1,8 @@
 # Dev-only test users on EKS. Not part of the Argo CD app: run by hand once, after the first sync.
-# IMAGE is replaced at apply time with the API image Argo CD is running (see deploy/eks/README.md).
+# IMAGE and CONFIG are filled in at apply time from what Argo CD is running:
+#   IMG=$(kubectl -n dkm get deploy api -o jsonpath="{.spec.template.spec.containers[0].image}")
+#   CM=$(kubectl -n dkm get deploy api -o jsonpath="{.spec.template.spec.containers[0].envFrom[0].configMapRef.name}")
+#   sed -e "s|IMAGE|$IMG|" -e "s|CONFIG|$CM|" deploy/eks/seed-job.yaml | kubectl apply -f -
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -20,7 +23,7 @@ spec:
           image: IMAGE
           command: ["node", "dist/seed.js"]
           envFrom:
-            - configMapRef: { name: dkm-config }
+            - configMapRef: { name: CONFIG } # hashed name, e.g. dkm-config-5f8k2t (Kustomize adds the hash)
             - secretRef: { name: dkm-db }
             - secretRef: { name: dkm-seed }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
