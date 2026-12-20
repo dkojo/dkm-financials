@@ -22,13 +22,13 @@ configMapGenerator:
 images:
   - name: dkm-financials/api
     newName: 870342665742.dkr.ecr.us-east-1.amazonaws.com/dkm-financials/api
-    newTag: REPLACE_IMAGE_TAG
+    newTag: fc745a9a5da90f8fc3683a8ebab1632945921db4
   - name: dkm-financials/web
     newName: 870342665742.dkr.ecr.us-east-1.amazonaws.com/dkm-financials/web
-    newTag: REPLACE_IMAGE_TAG
+    newTag: fc745a9a5da90f8fc3683a8ebab1632945921db4
   - name: dkm-financials/admin
     newName: 870342665742.dkr.ecr.us-east-1.amazonaws.com/dkm-financials/admin
-    newTag: REPLACE_IMAGE_TAG
+    newTag: fc745a9a5da90f8fc3683a8ebab1632945921db4
 
 patches:
   # The base Ingress has local hosts; on EKS it becomes an internet-facing ALB with HTTPS.
