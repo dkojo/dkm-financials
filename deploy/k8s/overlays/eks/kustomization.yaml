@@ -11,12 +11,12 @@ resources:
 configMapGenerator:
   - name: dkm-config
     literals:
-      - POSTGRES_HOST=REPLACE_POSTGRES_HOST # from terraform output postgres_host
+      - POSTGRES_HOST=dkm-dev.ckqhyhi2brqq.us-east-1.rds.amazonaws.com # from terraform output postgres_host
       - POSTGRES_PORT=5432
       - POSTGRES_DB=dkm
       # RDS requires TLS; the API verifies the server against the CA bundle in its image
       - POSTGRES_SSL_CA=/app/apps/api/certs/rds-global-bundle.pem
-      - REDIS_URL=REPLACE_REDIS_URL # from terraform output redis_url (rediss:// = TLS)
+      - REDIS_URL=rediss://master.dkm-dev.jiurkv.use1.cache.amazonaws.com:6379 # from terraform output redis_url (rediss:// = TLS)
 
 # Promote = change newTag to the git SHA that CI pushed to ECR
 images:
