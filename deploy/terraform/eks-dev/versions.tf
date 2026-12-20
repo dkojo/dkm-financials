@@ -54,10 +54,14 @@ variable "admin_cidrs" {
   type        = list(string)
 }
 
-variable "github_repo" {
-  description = "Only this repo's main branch may push images"
+variable "github_sub_prefix" {
+  description = <<-EOT
+    Start of the OIDC "sub" claim GitHub puts in this repo's tokens. GitHub uses an immutable form
+    with owner and repo IDs (owner@id/repo@id), so a renamed or re-created repo with the same name can't
+    take over the role. Read it with: gh api repos/dkojo/dkm-financials/actions/oidc/customization/sub
+  EOT
   type        = string
-  default     = "dkojo/dkm-financials"
+  default     = "repo:dkojo@167027053/dkm-financials@1502391101"
 }
 
 data "aws_availability_zones" "available" {
