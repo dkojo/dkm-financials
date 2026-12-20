@@ -12,6 +12,13 @@ Argo CD deploys the app from `deploy/k8s/overlays/eks`. Cost is about $6 a day, 
 URLs: https://financials.dkmtechconsultancy.com and https://admin.financials.dkmtechconsultancy.com.
 Argo CD and Grafana are not public: reach them with `kubectl port-forward`.
 
+## One command each way
+- `scripts/eks-up.sh` builds everything, in about 35 to 45 minutes. It runs Terraform, kubeconfig, the CI variable,
+  the overlay values (committed), the CI image build, the Helm add-ons, secrets, promotion, the Argo CD app, the seed and an HTTPS check.
+  It asks once before `terraform apply`. Run it on a clean `main` with `.env` and `~/.ssh/dkm-argocd` present.
+- `scripts/eks-down.sh` tears it down in the safe order: the app, then the ALB and DNS records, then `terraform destroy`.
+  It also removes the CI variable and the kube context, and lists anything still tagged.
+
 ## Image flow
 1. A push to `main` makes CI build, scan and push to ECR, tagged with the commit SHA.
    This needs the `AWS_ROLE_ARN` repo variable; without it, CI only builds and scans.
@@ -20,6 +27,11 @@ Argo CD and Grafana are not public: reach them with `kubectl port-forward`.
 ## Teardown (order matters)
 The ALB and the DNS records are created by controllers, not Terraform. Remove them first, or the VPC can't be deleted.
 1. `kubectl delete application dkm-eks -n argocd`. Wait until `kubectl get ingress -A` is empty and the ALB is gone.
-2. `helm uninstall external-dns -n external-dns`, then the other releases.
-3. `terraform destroy` in `deploy/terraform/eks-dev`.
-4. `gh variable delete AWS_ROLE_ARN`, so CI stops trying to push.
+   Keep the controllers running until then: they're the ones deleting the ALB and DNS records.
+2. `terraform destroy` in `deploy/terraform/eks-dev`. Helm releases disappear with the cluster.
+3. `gh variable delete AWS_ROLE_ARN`, so CI stops trying to push.
+
+## Rebuilding
+Terraform outputs change on every rebuild: the RDS host, the Redis URL and the RDS secret ARN.
+Update them in `overlays/eks` and promote a fresh image SHA. The seed job needs its IMAGE and CONFIG
+filled in (see the comment at the top of `seed-job.yaml`).
