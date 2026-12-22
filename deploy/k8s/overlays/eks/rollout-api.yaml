@@ -11,7 +11,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-  replicas: 3
+  replicas: 4
   revisionHistoryLimit: 3
   selector:
     matchLabels: { app.kubernetes.io/name: api }
