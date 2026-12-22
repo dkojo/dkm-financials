@@ -6,11 +6,14 @@ Argo CD deploys the app from `deploy/k8s/overlays/eks`. Cost is about $6 a day, 
 | Piece | Where |
 |---|---|
 | VPC (3 AZs, 1 NAT), EKS 1.37, Spot nodes, RDS Postgres 16, ElastiCache Redis, ECR, ACM cert, IAM | Terraform |
-| AWS Load Balancer Controller, ExternalDNS, External Secrets, kube-prometheus-stack, Argo CD | Helm, values in this folder |
-| App, migrations, secrets mapping, ALB Ingress | Argo CD, `deploy/argocd/dkm-eks.yaml` |
+| AWS Load Balancer Controller, ExternalDNS, External Secrets, kube-prometheus-stack, Argo CD, Argo Rollouts | Helm, values in this folder |
+| App, migrations, secrets mapping, ALB Ingress, api Rollout + AnalysisTemplate, synthetic traffic | Argo CD, `deploy/argocd/dkm-eks.yaml` |
 
 URLs: https://financials.dkmtechconsultancy.com and https://admin.financials.dkmtechconsultancy.com.
-Argo CD and Grafana are not public: reach them with `kubectl port-forward`.
+Argo CD, Grafana, Prometheus and the Rollouts dashboard are not public: reach them with `kubectl port-forward`.
+
+Argo Rollouts must be installed before Argo CD syncs the app, because the overlay uses the `Rollout` and `AnalysisTemplate` kinds.
+The api releases as a canary (25% → 50% → 100%) and aborts on its own when Prometheus sees over 5% 5xx; see the main README.
 
 ## One command each way
 - `scripts/eks-up.sh` builds everything, in about 35 to 45 minutes. It runs Terraform, kubeconfig, the CI variable,
@@ -32,6 +35,6 @@ The ALB and the DNS records are created by controllers, not Terraform. Remove th
 3. `gh variable delete AWS_ROLE_ARN`, so CI stops trying to push.
 
 ## Rebuilding
-Terraform outputs change on every rebuild: the RDS host, the Redis URL and the RDS secret ARN.
-Update them in `overlays/eks` and promote a fresh image SHA. The seed job needs its IMAGE and CONFIG
+The RDS host and the Redis URL come back the same (AWS builds them from the name and the account), but the RDS
+secret ARN is new every time, because RDS names its managed secret randomly. Update `overlays/eks` and promote a fresh image SHA. The seed job needs its IMAGE and CONFIG
 filled in (see the comment at the top of `seed-job.yaml`).
