@@ -92,7 +92,7 @@ step "6/11 Secrets: seed passwords -> Secrets Manager, deploy key -> Argo CD"
     --secret-string "{\"SEED_CLIENT_PASSWORD\":\"$SEED_CLIENT_PASSWORD\",\"SEED_ADMIN_PASSWORD\":\"$SEED_ADMIN_PASSWORD\"}" )
 kubectl --context "$CTX" -n argocd create secret generic repo-dkm --dry-run=client -o yaml \
   --from-literal=type=git --from-literal=url=git@github.com:dkojo/dkm-financials.git \
-  --from-file=sshPrivateKey="$HOME/.ssh/dkm-argocd" | kubectl --context "$CTX" apply -f -
+  --from-file=sshPrivateKey="$(cygpath -m "$HOME/.ssh/dkm-argocd")" | kubectl --context "$CTX" apply -f -
 kubectl --context "$CTX" -n argocd label secret repo-dkm argocd.argoproj.io/secret-type=repository --overwrite
 
 # ---------------------------------------------------------------- 7. images
