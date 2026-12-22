@@ -7,6 +7,8 @@ namespace: dkm
 resources:
   - ../../base
   - external-secrets.yaml
+  - rollout-api.yaml   # canary releases for the API (Argo Rollouts)
+  - api-traffic.yaml   # synthetic traffic so the canary analysis has requests to measure
 
 configMapGenerator:
   - name: dkm-config
@@ -31,6 +33,20 @@ images:
     newTag: abe80d6bf0f3a285404305354ac1453e3cfc5a5d
 
 patches:
+  # Canary demo knob: share of API requests that fail with 500 (0 = off). Changing it is a
+  # new pod template, so it goes out as a canary; 0.5 = a "bad release" the analysis catches.
+  - target: { kind: Deployment, name: api }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: api }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api
+                env:
+                  - { name: FAULT_ERROR_RATE, value: "0" }
   # The base Ingress has local hosts; on EKS it becomes an internet-facing ALB with HTTPS.
   # The ACM certificate is found automatically from the host names; ExternalDNS adds the DNS records.
   - target: { kind: Ingress, name: dkm }

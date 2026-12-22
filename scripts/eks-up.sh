@@ -72,7 +72,7 @@ BUILD_SHA=$(git rev-parse HEAD)
 echo "CI is building $BUILD_SHA; installing add-ons meanwhile"
 
 # ---------------------------------------------------------------- 5. add-ons
-step "5/11 Helm add-ons: LB controller, ExternalDNS, External Secrets, monitoring, Argo CD"
+step "5/11 Helm add-ons: LB controller, ExternalDNS, External Secrets, monitoring, Argo CD, Argo Rollouts"
 helm repo update >/dev/null
 H="helm upgrade --install --kube-context $CTX --wait --timeout 10m"
 $H aws-load-balancer-controller eks/aws-load-balancer-controller -n kube-system --version 3.8.0 \
@@ -84,6 +84,8 @@ $H external-secrets external-secrets/external-secrets -n external-secrets --crea
 $H monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --version 96.9.1 \
   -f deploy/eks/monitoring-values.yaml
 $H argocd argo/argo-cd -n argocd --create-namespace --version 10.20.12
+$H argo-rollouts argo/argo-rollouts -n argo-rollouts --create-namespace --version 2.44.2 \
+  -f deploy/eks/rollouts-values.yaml # canary releases for the api (the overlay has a Rollout)
 
 # ---------------------------------------------------------------- 6. secrets
 step "6/11 Secrets: seed passwords -> Secrets Manager, deploy key -> Argo CD"

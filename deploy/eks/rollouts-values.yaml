@@ -1,0 +1,4 @@
+# Argo Rollouts (chart 2.44.x): canary releases with automated analysis.
+# The dashboard is reached with kubectl port-forward, like the other admin UIs.
+dashboard:
+  enabled: true

@@ -22,3 +22,12 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+  # The api Rollout scales the api Deployment to 0 once it has taken over (workloadRef);
+  # without this, self-heal would keep scaling the Deployment back up to 3.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: api
+      jsonPointers:
+        - /spec/replicas

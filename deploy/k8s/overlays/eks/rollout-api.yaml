@@ -1,0 +1,63 @@
+# Canary releases for the API with Argo Rollouts (EKS only; kind keeps the plain Deployment).
+# workloadRef: the Rollout reuses the api Deployment's pod template, so the image tag, the
+# hashed ConfigMap name and the env vars all still come from the Deployment and the overlay.
+# Once the Rollout is healthy it scales the Deployment to 0 (scaleDown: onsuccess); Argo CD
+# ignores the Deployment's replicas for that reason (see deploy/argocd/dkm-eks.yaml).
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: api
+  labels: { app.kubernetes.io/name: api, app.kubernetes.io/part-of: dkm-financials }
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 3
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app.kubernetes.io/name: api }
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api
+    scaleDown: onsuccess
+  strategy:
+    canary:
+      # Without a traffic router the split follows the pod count: 1 canary pod next to the
+      # stable ones is roughly 25% of requests through the api Service.
+      steps:
+        - setWeight: 25
+        - pause: { duration: 90s }
+        - setWeight: 50
+        - pause: { duration: 90s }
+      # Runs in the background from the first step until the rollout finishes; if it fails,
+      # the rollout aborts and the canary pods are scaled away (stable never stopped serving).
+      analysis:
+        templates:
+          - templateName: api-error-rate
+        args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
+---
+# The canary passes while under 5% of its requests are 5xx, measured by Prometheus.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: api-error-rate
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: error-rate
+      initialDelay: 30s # let Prometheus scrape the new pods (every 15s) before judging
+      interval: 30s
+      failureLimit: 1   # a second failed measurement aborts the rollout
+      # Empty or NaN = no traffic yet, not a failure
+      successCondition: len(result) == 0 || isNaN(result[0]) || result[0] < 0.05
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090
+          query: |
+            (sum(rate(http_requests_total{namespace="dkm", pod=~"api-{{args.canary-hash}}-.*", status_code=~"5.."}[1m])) or vector(0))
+            /
+            sum(rate(http_requests_total{namespace="dkm", pod=~"api-{{args.canary-hash}}-.*"}[1m]))

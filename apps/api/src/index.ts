@@ -6,11 +6,13 @@ import { meRoutes } from "./routes/me.js";
 import { adminRoutes } from "./routes/admin.js";
 import { registerSpec, registerUi } from "./docs.js";
 import { registerHttpMetrics, startMetricsServer } from "./metrics.js";
+import { registerFaultInjection } from "./fault.js";
 
 const app = Fastify({ logger: true });
 
 await registerSpec(app);
 registerHttpMetrics(app);
+registerFaultInjection(app); // off unless FAULT_ERROR_RATE > 0 (canary demo)
 
 // Liveness: the process is up.
 app.get("/health", {
