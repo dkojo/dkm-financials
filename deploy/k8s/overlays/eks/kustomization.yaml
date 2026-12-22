@@ -46,7 +46,7 @@ patches:
             containers:
               - name: api
                 env:
-                  - { name: FAULT_ERROR_RATE, value: "0.5" }
+                  - { name: FAULT_ERROR_RATE, value: "0" }
   # The base Ingress has local hosts; on EKS it becomes an internet-facing ALB with HTTPS.
   # The ACM certificate is found automatically from the host names; ExternalDNS adds the DNS records.
   - target: { kind: Ingress, name: dkm }
