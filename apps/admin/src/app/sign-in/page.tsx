@@ -1,3 +1,4 @@
+import { CurrentYear } from "@/components/current-year";
 import type { Metadata } from "next";
 import { Icon } from "@dkm/ui";
 import { AdminHeader, WEB_URL } from "@/components/admin-header";
@@ -59,7 +60,7 @@ export default function AdminSignIn() {
 
       <footer className="bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 px-6 py-8 text-sm">
-          <p className="text-slate-500">© 2026 DKM Financials</p>
+          <p className="text-slate-500">© <CurrentYear /> DKM Financials</p>
           <nav aria-label="Footer" className="flex gap-3 font-semibold text-brand-700">
             <a href={`${WEB_URL}/privacy`}>Privacy notice</a><span aria-hidden="true">·</span>
             <a href={`${WEB_URL}/about`}>Accessibility</a><span aria-hidden="true">·</span>

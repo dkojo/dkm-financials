@@ -1,3 +1,4 @@
+import { CurrentYear } from "@/components/current-year";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@dkm/ui";
@@ -78,7 +79,7 @@ export function SiteShell({ active, children }: { active: string; children: Reac
         <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-6 px-6 py-9">
           <div>
             <p className="text-lg font-semibold">DKM Financials</p>
-            <p className="mt-3 text-sm text-brand-100">© 2026 DKM Financials · Demo project</p>
+            <p className="mt-3 text-sm text-brand-100">© <CurrentYear /> DKM Financials · Demo project</p>
           </div>
           <nav aria-label="Footer" className="flex gap-6 text-sm">
             <Link href="/contact" className="hover:text-brand-200">Contact</Link>

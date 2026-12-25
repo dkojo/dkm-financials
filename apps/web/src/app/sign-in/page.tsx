@@ -1,3 +1,4 @@
+import { CurrentYear } from "@/components/current-year";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PortalHeader } from "@/components/portal-header";
@@ -57,7 +58,7 @@ export default function SignInPage() {
 
       <footer className="bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-4 px-6 py-8 text-sm">
-          <p className="text-slate-500">© 2026 DKM Financials</p>
+          <p className="text-slate-500">© <CurrentYear /> DKM Financials</p>
           <nav aria-label="Footer" className="flex gap-3 font-semibold text-brand-700">
             <Link href="/privacy">Privacy notice</Link><span aria-hidden="true">·</span>
             <Link href="/about">Accessibility</Link><span aria-hidden="true">·</span>
